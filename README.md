@@ -7,11 +7,28 @@ The job listings and company names are fictional and are provided for demonstrat
 ## Requirements
 
 - Node.js 20 or newer
-- No external packages or dependencies required
+- Windows 10/11 or Linux
+- No external npm packages or dependencies required
+
+## Installation
+
+Clone or download the project:
+
+```bash
+git clone https://github.com/vineethtime/job-board-saved-jobs.git
+```
+
+Navigate into the project directory:
+
+```bash
+cd job-board-saved-jobs
+```
+
+The application uses Node.js built-in modules and does not require `npm install`.
 
 ## Run the Application
 
-Clone or download the project and open its directory in the terminal.
+### Option 1: Start Manually
 
 Start the server:
 
@@ -19,17 +36,45 @@ Start the server:
 npm start
 ```
 
-Open the application at:
+Open the application in your browser:
 
 http://localhost:3000
 
-Run the test suite:
+To stop a manually started server, press `Ctrl + C` in the terminal.
+
+### Option 2: Linux Desktop Launcher
+
+The project includes a Linux launcher that starts the server in the background and opens the application in the browser.
+
+1. Open the project directory.
+2. Navigate to `launchers/linux/`.
+3. Make the launcher executable if necessary:
 
 ```bash
-npm test
+chmod +x launchers/linux/start-job-board.sh
 ```
 
-The application uses Node.js built-in modules and does not require `npm install`.
+4. Run the launcher:
+
+```bash
+./launchers/linux/start-job-board.sh
+```
+
+The `JobBoard.desktop` file can also be copied to the desktop to create a desktop shortcut. Mark the shortcut as trusted if your desktop environment requires it.
+
+### Option 3: Windows Launcher
+
+The project includes a Windows batch launcher.
+
+1. Ensure Node.js 20 or newer is installed and available in PATH.
+2. Navigate to `launchers/windows/`.
+3. Double-click `start-job-board.bat`.
+
+The launcher checks whether the application is already running. If it is, the existing application opens in the browser. Otherwise, it starts the server in the background and opens the application when ready.
+
+The launcher writes runtime output to `job-board.log` and errors to `job-board-error.log`.
+
+A desktop shortcut can be created by right-clicking the batch file and selecting **Show more options → Send to → Desktop (create shortcut)**.
 
 ## Features
 
@@ -41,6 +86,10 @@ The application uses Node.js built-in modules and does not require `npm install`
 - Prevent duplicate saved jobs.
 - Preserve saved jobs after refreshing or restarting the server.
 - Display appropriate errors for invalid requests and unknown job IDs.
+- Cross-platform launchers for Windows and Linux.
+- Run the server in the background through the desktop launchers.
+- Track active browser tabs using a heartbeat mechanism.
+- Automatically shut down the server when all application tabs have been closed and become inactive.
 
 ## API Endpoints
 
@@ -54,7 +103,7 @@ The application uses Node.js built-in modules and does not require `npm install`
 
 ### Save a Job
 
-Request:
+Request body:
 
 ```json
 {
@@ -76,24 +125,43 @@ Saved job IDs are stored in `saved.json` in the project root directory.
 
 The application reads this file when retrieving saved jobs and updates it when jobs are added or removed. This allows saved jobs to persist across server restarts.
 
+## Automatic Server Shutdown
+
+The application uses a browser heartbeat mechanism to monitor active tabs.
+
+- Each open application tab periodically sends a heartbeat to the server.
+- When a tab closes, it notifies the server.
+- If a tab closes without sending its notification, the heartbeat timeout detects its inactivity.
+- The server shuts down automatically after all application tabs become inactive.
+
+This allows the background server to stop when the application is no longer being used.
+
 ## Project Structure
 
 ```text
 job-board-starter/
-├── jobs.json
-├── saved.json
-├── server.js
-├── package.json
+├── launchers/
+│   ├── linux/
+│   │   ├── JobBoard.desktop
+│   │   └── start-job-board.sh
+│   └── windows/
+│       └── start-job-board.bat
 ├── lib/
 │   ├── jobs.js
 │   └── saved.js
 ├── public/
 │   ├── index.html
 │   └── app.js
-└── test/
-    ├── jobs.test.js
-    ├── saved.test.js
-    └── api.test.js
+├── test/
+│   ├── jobs.test.js
+│   ├── saved.test.js
+│   └── api.test.js
+├── jobs.json
+├── saved.json
+├── server.js
+├── package.json
+├── .gitignore
+└── README.md
 ```
 
 ## Testing
