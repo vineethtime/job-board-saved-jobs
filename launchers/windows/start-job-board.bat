@@ -2,27 +2,45 @@
 @echo off
 setlocal
 
-cd /d "%~dp0..\.."
+REM Get the project directory
+set "PROJECT_DIR=%~dp0..\.."
+for %%I in ("%PROJECT_DIR%") do set "PROJECT_DIR=%%~fI"
 
+cd /d "%PROJECT_DIR%" || exit /b 1
+
+set "PORT=3000"
+set "URL=http://localhost:%PORT%"
+
+REM Check whether Node.js is installed
 where node >nul 2>&1
 if errorlevel 1 (
-    powershell -NoProfile -Command "Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('Node.js 20 or newer is required. Please install Node.js first.','Job Board')"
+    echo Node.js 20 or newer is required.
+    pause
     exit /b 1
 )
 
-if exist "%TEMP%\job-board-server.pid" (
-    for /f %%P in (%TEMP%\job-board-server.pid) do (
-        tasklist /FI "PID eq %%P" | find "node.exe" >nul
-        if not errorlevel 1 (
-            start "" http://localhost:3000
-            exit /b 0
-        )
-    )
+REM Check whether the Job Board is already running
+curl.exe -fsS "%URL%/api/jobs" >nul 2>&1
+if not errorlevel 1 (
+    start "" "%URL%"
+    exit /b 0
 )
 
-powershell -NoProfile -WindowStyle Hidden -Command "$p = Start-Process -FilePath 'node' -ArgumentList 'server.js' -WorkingDirectory '%CD%' -WindowStyle Hidden -PassThru; Set-Content -Path (Join-Path $env:TEMP 'job-board-server.pid') -Value $p.Id"
+REM Start Node.js server silently in the background
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+    "Start-Process -FilePath 'node' -ArgumentList 'server.js' -WorkingDirectory '%PROJECT_DIR%' -WindowStyle Hidden -RedirectStandardOutput '%PROJECT_DIR%\job-board.log' -RedirectStandardError '%PROJECT_DIR%\job-board-error.log'"
 
-timeout /t 2 /nobreak >nul
-start "" http://localhost:3000
+REM Wait for the server to become available
+for /L %%i in (1,1,30) do (
+    curl.exe -fsS "%URL%/api/jobs" >nul 2>&1
+    if not errorlevel 1 (
+        start "" "%URL%"
+        exit /b 0
+    )
+    timeout /t 1 /nobreak >nul
+)
 
-endlocal
+echo Job Board failed to start.
+echo Check job-board.log and job-board-error.log.
+pause
+exit /b 1

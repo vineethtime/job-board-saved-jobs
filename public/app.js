@@ -1,4 +1,40 @@
 
+
+// Unique ID for this browser tab
+const tabId = crypto.randomUUID();
+
+// Notify the server that this tab is active
+async function sendHeartbeat() {
+  try {
+    await fetch("/api/heartbeat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tabId })
+    });
+  } catch (error) {
+    console.error("Heartbeat failed:", error);
+  }
+}
+
+// Send the first heartbeat immediately
+sendHeartbeat();
+
+// Continue sending a heartbeat every 3 seconds
+const heartbeatInterval = setInterval(sendHeartbeat, 3000);
+
+// Notify the server when this tab closes
+window.addEventListener("pagehide", () => {
+  clearInterval(heartbeatInterval);
+
+  fetch("/api/heartbeat/close", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tabId }),
+    keepalive: true
+  });
+});
+
+
 const list = document.getElementById("jobs");
 const search = document.getElementById("search");
 const savedList = document.getElementById("saved-jobs");

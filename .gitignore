@@ -1,6 +1,5 @@
 
 # Runtime logs
-job-board.log
 *.log
 
 # Dependencies
