@@ -1,0 +1,18 @@
+
+# Runtime logs
+job-board.log
+*.log
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
